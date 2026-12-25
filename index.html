@@ -148,7 +148,7 @@ footer{color:var(--redup);font-size:13px;padding:24px 16px 40px;text-align:cente
       <li><b>Uji kredibilitas:</b> placebo dengan kemarau tahun depan tidak berpengaruh (t = 0,47); galat baku spasial Conley 100-1.000 km tetap signifikan (t = 3,3-3,9); dampak mengakselerasi setelah sekitar 150 hari kering; pengukur kedua (defisit hujan CHIRPS) memberi hasil yang sama: -11,3% per 100% defisit, lewat luas panen.</li>
       <li><b>Uji di luar sampel:</b> tiap tahun diprediksi dengan model tanpa tahun tersebut. Model tidak meramal angka persis, tetapi kabupaten di kuintil paling berisiko 1,5 kali lebih sering anjlok lebih dari 10% (32% dibanding 22%).</li>
       <li><b>Kerugian 2018-2024:</b> produksi aktual x (e<sup>0,017 x selisih hari kering/10</sup> - 1) untuk kemarau yang lebih kering dari rata-rata kabupaten. <b>Risiko jangka panjang:</b> iklim 1991-2026 diterapkan pada produksi 2024; selang dari 5.000 tarikan koefisien.</li>
-      <li><b>Prioritas irigasi:</b> sensitivitas tiap kabupaten dari model efek acak (perbedaan antarkabupaten nyata, uji LR p &lt; 0,001) dikalikan peluang kemarau kering 36 tahun.</li>
+      <li><b>Prioritas irigasi:</b> koefisien nasional dikalikan paparan kabupaten (produksi 2024 dan defisit hujan kemarau 1991-2026). Model efek acak menunjukkan sensitivitas memang berbeda antarkabupaten (uji LR p &lt; 0,001), tetapi taksiran per kabupaten dari 7 tahun data belum cukup presisi untuk dipakai sebagai dasar peringkat.</li>
       <li><b>Normal hujan</b> untuk peringatan dini = rata-rata bulan yang sama pada <span id="n-normal"></span> tahun data CHIRPS yang tersedia.</li>
     </ul>
     <p class="ket">Data olahan dapat diunduh: <a href="data/kabupaten.json">kabupaten.json</a>, <a href="data/simulasi.json">simulasi.json</a>, <a href="data/kabupaten.geojson">kabupaten.geojson</a>.</p>
@@ -253,7 +253,7 @@ function panelKab(k) {
     <div><b>${fmt(e.p[6] == null ? null : e.p[6] / 1000, 1)} rb ton</b><span>produksi 2024</span></div>
     <div><b>${fmt(e.rg23 == null ? null : e.rg23 / 1000, 1)} rb ton</b><span>hilang akibat kemarau 2023</span></div>
     <div><b>${e.an23 == null ? "-" : (e.an23 > 0 ? "+" : "") + fmt(e.an23)} hari</b><span>anomali kering kemarau 2023</span></div>
-    <div><b>${e.prio ? "#" + e.prio : "-"}</b><span>prioritas irigasi (hilang ${fmt(e.rgr)} ton/tahun)</span></div>
+    <div><b>${e.prio ? "#" + e.prio : "-"}</b><span>prioritas irigasi (hilang ${fmt(e.rgr)} ton/tahun, ${fmt(e.kgha)} kg/ha)</span></div>
     <div><b>${e.pk == null ? "-" : fmt(e.pk) + "%"}</b><span>peluang kemarau kering (hujan &le; 70% normal)</span></div>
     <div><b>${e.prm == null ? "-" : "Rp " + fmt(e.prm / 1000) + " rb"}</b><span>premi asuransi indeks per ha per tahun</span></div>
   </div>
@@ -307,10 +307,10 @@ function risiko() {
 
 function tabelPrio() {
   const R = D.meta.risiko;
-  document.getElementById("prio-ket").textContent = `Diurutkan menurut perkiraan produksi yang hilang per tahun akibat kekeringan, dari iklim kemarau 1991-2026 dan sensitivitas masing-masing kabupaten (model efek acak). Sebanyak 50 kabupaten teratas menanggung ${R.top50}% risiko kekeringan nasional, padahal luas panennya hanya ${R.luas50}%: irigasi dan pompanisasi yang ditargetkan ke sini sekitar ${fmt(R.top50 / R.luas50, 1)} kali lebih efisien daripada pembagian merata.`;
+  document.getElementById("prio-ket").textContent = `Diurutkan menurut perkiraan produksi yang hilang per tahun akibat kekeringan: koefisien regresi nasional dikalikan paparan tiap kabupaten (produksi dan kemarau 1991-2026). Risiko per hektar berbeda sekitar ${fmt(R.kgha_p90 / R.kgha_p10, 0)} kali lipat (${R.kgha_p10} sampai ${R.kgha_p90} kg gabah/ha/tahun). Irigasi yang difokuskan pada 20% luas panen paling terpapar menangani ${R.risiko20}% risiko nasional, sekitar ${fmt(R.risiko20 / 20, 1)} kali lebih efisien daripada pembagian merata.`;
   const rows = Object.entries(D.kab).filter(([k, e]) => e.prio).sort((a, b) => a[1].prio - b[1].prio).slice(0, 50);
-  document.getElementById("tabel-prio").innerHTML = `<thead><tr><th class="n">#</th><th>Kabupaten/kota</th><th class="n">Hilang per tahun (ton)</th><th class="n">% dari produksi</th><th class="n">Peluang kemarau kering</th><th class="n">Premi indeks (Rp/ha)</th></tr></thead><tbody>` +
-    rows.map(([k, e]) => { const f = nama(k); return `<tr class="klik" data-k="${k}"><td class="n">${e.prio}</td><td>${f.n}<div class="ket">${f.v}</div></td><td class="n">${fmt(e.rgr)}</td><td class="n">${fmt(e.rgp, 1)}</td><td class="n">${e.pk == null ? "-" : fmt(e.pk) + "%"}</td><td class="n">${fmt(e.prm)}</td></tr>`; }).join("") + "</tbody>";
+  document.getElementById("tabel-prio").innerHTML = `<thead><tr><th class="n">#</th><th>Kabupaten/kota</th><th class="n">Hilang per tahun (ton)</th><th class="n">Hilang per ha (kg)</th><th class="n">Peluang kemarau kering</th><th class="n">Premi indeks (Rp/ha)</th></tr></thead><tbody>` +
+    rows.map(([k, e]) => { const f = nama(k); return `<tr class="klik" data-k="${k}"><td class="n">${e.prio}</td><td>${f.n}<div class="ket">${f.v}</div></td><td class="n">${fmt(e.rgr)}</td><td class="n">${fmt(e.kgha)}</td><td class="n">${e.pk == null ? "-" : fmt(e.pk) + "%"}</td><td class="n">${fmt(e.prm)}</td></tr>`; }).join("") + "</tbody>";
 }
 
 function infoPremi() {
