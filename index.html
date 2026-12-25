@@ -55,6 +55,7 @@ tr.klik:hover{background:var(--bg)}
 .kontrol input[type=range]{width:100%}
 .kontrol output{font-weight:600;color:var(--teks)}
 .hasil-sim{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.hasil-sim.empat{grid-template-columns:repeat(4,1fr)}
 .hasil-sim div{background:var(--bg);border-radius:6px;padding:10px}
 .hasil-sim b{display:block;font-size:20px}
 .hasil-sim span{font-size:12px;color:var(--redup)}
@@ -62,7 +63,7 @@ select{font:inherit;font-size:13px;padding:4px;border:1px solid var(--garis);bor
 footer{color:var(--redup);font-size:13px;padding:24px 16px 40px;text-align:center}
 .leaflet-container{font:inherit}
 .tip{font-size:13px}
-@media (max-width:860px){.peta-grid,.dua{grid-template-columns:1fr}.angka{grid-template-columns:repeat(2,1fr)}#peta{height:340px}.angka .kartu b{font-size:18px}.angka .kartu{padding:12px}h1{font-size:19px}}
+@media (max-width:860px){.hasil-sim.empat{grid-template-columns:repeat(2,1fr)}.peta-grid,.dua{grid-template-columns:1fr}.angka{grid-template-columns:repeat(2,1fr)}#peta{height:340px}.angka .kartu b{font-size:18px}.angka .kartu{padding:12px}h1{font-size:19px}}
 </style>
 </head>
 <body>
@@ -71,7 +72,7 @@ footer{color:var(--redup);font-size:13px;padding:24px 16px 40px;text-align:cente
     <h1>Padi dan Kekeringan: Risiko per Kabupaten/Kota</h1>
     <p class="sub">Dampak kemarau kering terhadap produksi padi 2018-2024 dan peringatan dini untuk musim panen berikutnya, menuju swasembada pangan 2045.</p>
     <nav>
-      <a href="#peta-bagian">Peta</a><a href="#peringatan">Peringatan dini</a><a href="#prioritas">Prioritas irigasi</a><a href="#asuransi">Simulator asuransi indeks</a><a href="#metode">Metode dan data</a>
+      <a href="#peta-bagian">Peta</a><a href="#peringatan">Peringatan dini</a><a href="#risiko">Risiko jangka panjang</a><a href="#prioritas">Prioritas irigasi</a><a href="#asuransi">Simulator asuransi indeks</a><a href="#metode">Metode dan data</a>
     </nav>
   </div>
 </header>
@@ -106,9 +107,17 @@ footer{color:var(--redup);font-size:13px;padding:24px 16px 40px;text-align:cente
     </div>
   </section>
 
+  <section id="risiko" class="kartu">
+    <h2>Risiko jangka panjang: bila kemarau tahun X terulang hari ini</h2>
+    <p class="ket">Hujan kemarau (April-September) setiap tahun 1991-2026 dibandingkan dengan normal 1991-2020, lalu diterapkan pada produksi 2024 memakai koefisien regresi panel. Tahun terburuk yang muncul (1997, 1994, 2002-2003, 2015, 2019) adalah tahun El Niño atau IOD positif dalam catatan sejarah, padahal model tidak diberi informasi El Niño. Ini validasi luar bagi model.</p>
+    <div class="hasil-sim empat" id="risiko-angka" style="margin:10px 0"></div>
+    <div class="grafik" style="height:260px"><canvas id="g3"></canvas></div>
+    <p class="ket" id="risiko-ket"></p>
+  </section>
+
   <section id="prioritas" class="kartu">
     <h2>Prioritas irigasi dan pompanisasi</h2>
-    <p class="ket">Diurutkan menurut rata-rata produksi yang hilang per tahun akibat kemarau lebih kering dari biasanya (2018-2024). Kabupaten teratas memberi tambahan produksi terbesar bila air musim kemarau terjamin.</p>
+    <p class="ket" id="prio-ket"></p>
     <div class="gulir"><table id="tabel-prio"></table></div>
   </section>
 
@@ -125,6 +134,7 @@ footer{color:var(--redup);font-size:13px;padding:24px 16px 40px;text-align:cente
       <div>
         <div class="hasil-sim" id="hasil-sim"></div>
         <p class="ket" style="margin-top:10px">Pada tingkat kabupaten-tahun, indeks iklim saja masih memiliki risiko basis besar karena kerugian juga dipicu banjir, hama, dan faktor lain. Rancangan yang diusulkan bersifat hibrida: indeks iklim bulanan sebagai pemicu awal, lalu indeks luas panen KSA BPS sebagai dasar verifikasi pembayaran.</p>
+        <p class="ket" id="info-premi"></p>
       </div>
     </div>
   </section>
@@ -135,7 +145,10 @@ footer{color:var(--redup);font-size:13px;padding:24px 16px 40px;text-align:cente
       <li><b>Padi:</b> luas panen dan produksi per kabupaten/kota 2018-2024, BPS metode Kerangka Sampel Area (tabel dinamis WebAPI, lampiran publikasi provinsi, dan Provinsi Dalam Angka). Jumlah kabupaten cocok dengan total provinsi resmi (225 dari 236 provinsi-tahun selisih kurang dari 1%). DIY dan Banten 2018 tidak tersedia.</li>
       <li><b>Iklim:</b> hari kering = hari dengan hujan NOAA CPC kurang dari 1 mm; curah hujan CHIRPS v3; suhu maksimum NOAA CPC. Semua dirata-rata dengan bobot porsi sawah (peta APRA500) pada batas GADM 4.1; kabupaten pemekaran digabung ke induknya.</li>
       <li><b>Model:</b> regresi panel efek tetap kabupaten dan tahun (372 kabupaten, 99,8% produksi nasional), dibobot luas panen, galat baku dikluster per kabupaten. Setiap 10 hari kering tambahan di musim kemarau (April-September) menurunkan produksi 1,7%, terutama lewat luas panen. Panas belum terbukti berpengaruh pada resolusi 0,5 derajat.</li>
-      <li><b>Kerugian:</b> produksi aktual x (e<sup>0,017 x selisih hari kering/10</sup> - 1) untuk kemarau yang lebih kering dari rata-rata kabupaten. Angka ini perkiraan dengan selang kepercayaan sekitar plus-minus 40%.</li>
+      <li><b>Uji kredibilitas:</b> placebo dengan kemarau tahun depan tidak berpengaruh (t = 0,47); galat baku spasial Conley 100-1.000 km tetap signifikan (t = 3,3-3,9); dampak mengakselerasi setelah sekitar 150 hari kering; pengukur kedua (defisit hujan CHIRPS) memberi hasil yang sama: -11,3% per 100% defisit, lewat luas panen.</li>
+      <li><b>Uji di luar sampel:</b> tiap tahun diprediksi dengan model tanpa tahun tersebut. Model tidak meramal angka persis, tetapi kabupaten di kuintil paling berisiko 1,5 kali lebih sering anjlok lebih dari 10% (32% dibanding 22%).</li>
+      <li><b>Kerugian 2018-2024:</b> produksi aktual x (e<sup>0,017 x selisih hari kering/10</sup> - 1) untuk kemarau yang lebih kering dari rata-rata kabupaten. <b>Risiko jangka panjang:</b> iklim 1991-2026 diterapkan pada produksi 2024; selang dari 5.000 tarikan koefisien.</li>
+      <li><b>Prioritas irigasi:</b> sensitivitas tiap kabupaten dari model efek acak (perbedaan antarkabupaten nyata, uji LR p &lt; 0,001) dikalikan peluang kemarau kering 36 tahun.</li>
       <li><b>Normal hujan</b> untuk peringatan dini = rata-rata bulan yang sama pada <span id="n-normal"></span> tahun data CHIRPS yang tersedia.</li>
     </ul>
     <p class="ket">Data olahan dapat diunduh: <a href="data/kabupaten.json">kabupaten.json</a>, <a href="data/simulasi.json">simulasi.json</a>, <a href="data/kabupaten.geojson">kabupaten.geojson</a>.</p>
@@ -159,9 +172,12 @@ const LAPISAN = {
          warna: ["#2166ac", "#d1e5f0", "#f7f7f7", "#fddbc7", "#ef8a62", "#b2182b"], label: ["< -10", "-10 s.d. -5", "-5 s.d. +5", "+5 s.d. +10", "+10 s.d. +20", "> +20"]},
   ew: {judul: "Peringatan dini", ket: "", kategori: true,
        nilai: k => k.ew.st, peta: {siaga: "#b2182b", waspada: "#fca98f", normal: "#ececec"}, label: ["Siaga", "Waspada", "Normal / tidak dinilai"]},
-  prio: {judul: "Prioritas irigasi", ket: "Peringkat kabupaten menurut rata-rata produksi yang hilang akibat kemarau kering per tahun.",
+  prio: {judul: "Prioritas irigasi", ket: "Peringkat kabupaten menurut perkiraan produksi yang hilang akibat kekeringan per tahun (iklim 1991-2026, sensitivitas per kabupaten).",
          nilai: k => k.prio == null ? null : k.prio, batas: [25.5, 50.5, 100.5, 200.5],
          warna: ["#08306b", "#2171b5", "#6baed6", "#c6dbef", "#f2f2f2"], label: ["1-25", "26-50", "51-100", "101-200", "> 200"]},
+  premi: {judul: "Premi asuransi", ket: "Premi asuransi indeks hujan kemarau (ribu Rp/ha/tahun, termasuk muatan 30%); pembanding AUTP Rp 180 ribu/ha/musim.",
+         nilai: k => k.prm == null ? null : k.prm / 1000, batas: [50, 100, 180, 300, 500],
+         warna: ["#e5f5e0", "#a1d99b", "#41ab5d", "#fdae6b", "#e6550d", "#a63603"], label: ["< 50", "50-100", "100-180", "180-300", "300-500", "> 500"]},
   prod: {judul: "Produksi 2024", ket: "Produksi padi 2024 (ribu ton GKG).",
          nilai: k => k.p[6] == null ? null : k.p[6] / 1000, batas: [10, 50, 150, 300, 600],
          warna: ["#f7fcf5", "#c7e9c0", "#74c476", "#31a354", "#006d2c", "#00441b"], label: ["< 10", "10-50", "50-150", "150-300", "300-600", "> 600"]}
@@ -190,12 +206,12 @@ function legenda() {
 function ringkas() {
   const ks = Object.values(D.kab);
   const sum = (f) => ks.reduce((a, k) => a + (f(k) || 0), 0);
-  const p24 = sum(k => k.p[6]), r23 = sum(k => k.rg23);
+  const p24 = sum(k => k.p[6]), R = D.meta.risiko;
   const nS = ks.filter(k => k.ew.st === "siaga").length, nW = ks.filter(k => k.ew.st === "waspada").length;
   const kart = [
     [fmt(p24 / 1e6, 2) + " juta ton", "produksi padi 2024 (jumlah kabupaten)"],
-    [fmt(r23 / 1e6, 2) + " juta ton", "perkiraan hilang akibat kemarau kering 2023"],
-    ["-1,7%", "produksi per 10 hari kering tambahan di musim kemarau"],
+    [fmt(R.rata, 2) + " juta ton/tahun", "rata-rata produksi hilang akibat kekeringan (sekitar Rp " + fmt(R.rata * R.harga / 1000, 1) + " triliun)"],
+    [fmt(R.r20, 1) + " juta ton", "kehilangan sekali dalam 20 tahun, setara " + fmt(R.r20 * R.konv / R.impor23 * 100) + "% impor beras 2023"],
     [nS + " siaga, " + nW + " waspada", "kabupaten untuk panen " + D.meta.panen]
   ];
   document.getElementById("angka").innerHTML = kart.map(([b, s]) => `<div class="kartu"><b>${b}</b><span>${s}</span></div>`).join("");
@@ -237,7 +253,9 @@ function panelKab(k) {
     <div><b>${fmt(e.p[6] == null ? null : e.p[6] / 1000, 1)} rb ton</b><span>produksi 2024</span></div>
     <div><b>${fmt(e.rg23 == null ? null : e.rg23 / 1000, 1)} rb ton</b><span>hilang akibat kemarau 2023</span></div>
     <div><b>${e.an23 == null ? "-" : (e.an23 > 0 ? "+" : "") + fmt(e.an23)} hari</b><span>anomali kering kemarau 2023</span></div>
-    <div><b>${e.prio ? "#" + e.prio : "-"}</b><span>peringkat prioritas irigasi</span></div>
+    <div><b>${e.prio ? "#" + e.prio : "-"}</b><span>prioritas irigasi (hilang ${fmt(e.rgr)} ton/tahun)</span></div>
+    <div><b>${e.pk == null ? "-" : fmt(e.pk) + "%"}</b><span>peluang kemarau kering (hujan &le; 70% normal)</span></div>
+    <div><b>${e.prm == null ? "-" : "Rp " + fmt(e.prm / 1000) + " rb"}</b><span>premi asuransi indeks per ha per tahun</span></div>
   </div>
   <div><span class="lencana ${ew.st}">${st}</span> <span class="ket">hujan ${D.meta.jendela}: ${fmt(ew.h)} mm (${ew.rs == null ? "-" : fmt(ew.rs) + "% dari normal"}) untuk panen ${D.meta.panen}</span></div>
   <div class="grafik"><canvas id="g1"></canvas></div>
@@ -268,10 +286,36 @@ function tabelEW() {
       : `<tr><td colspan="4" class="ket">Tidak ada kabupaten berstatus siaga atau waspada.</td></tr>`) + "</tbody>";
 }
 
+function risiko() {
+  const R = D.meta.risiko, EN = [1991, 1994, 1997, 2002, 2004, 2006, 2009, 2015, 2019, 2023];
+  const kot = [
+    [fmt(R.rata, 2) + " juta ton", "rata-rata hilang per tahun (selang 90%: " + fmt(R.rata_lo, 2) + "-" + fmt(R.rata_hi, 2) + ")"],
+    [R.p1 + "%", "peluang kehilangan lebih dari 1 juta ton dalam setahun"],
+    [fmt(R.r20, 2) + " juta ton", "kehilangan sekali dalam 20 tahun (" + fmt(R.r20 * R.konv, 2) + " juta ton beras)"],
+    ["Rp " + fmt(R.r20 * R.harga / 1000, 0) + " triliun", "nilai kehilangan sekali dalam 20 tahun (harga gabah Rp " + fmt(R.harga) + "/kg)"]];
+  document.getElementById("risiko-angka").innerHTML = kot.map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  const th = D.meta.hujan_terakhir.split(" ")[1], v26 = R.seri.find(x => x[0] == th);
+  const urut = [...R.seri].sort((a, b) => b[1] - a[1]).findIndex(x => x[0] == th) + 1;
+  document.getElementById("risiko-ket").textContent = `Merah = tahun El Niño atau IOD positif (NOAA ONI, BoM). Kemarau ${th} berada di peringkat ${urut} dari ${R.seri.length} tahun (potensi kehilangan ${fmt(v26[1], 2)} juta ton GKG). Konversi beras ${fmt(R.konv * 100, 1)}% (BPS 2024); impor beras 2023 sebesar ${fmt(R.impor23, 2)} juta ton (BPS).`;
+  new Chart(document.getElementById("g3"), {type: "bar",
+    data: {labels: R.seri.map(x => x[0]), datasets: [{label: "Produksi hilang (juta ton GKG)", data: R.seri.map(x => x[1]),
+      backgroundColor: R.seri.map(x => x[0] == th ? "#ef8a62" : EN.includes(x[0]) ? "#b2182b" : "#9e9e9e")}]},
+    options: {maintainAspectRatio: false, animation: false, plugins: {legend: {display: false},
+      tooltip: {callbacks: {label: c => fmt(c.raw, 2) + " juta ton GKG"}}},
+      scales: {x: {grid: {display: false}, ticks: {font: {size: 10}, maxRotation: 90, minRotation: 90}}, y: {title: {display: true, text: "juta ton GKG"}, ticks: {callback: v => fmt(v, 1)}}}}});
+}
+
 function tabelPrio() {
+  const R = D.meta.risiko;
+  document.getElementById("prio-ket").textContent = `Diurutkan menurut perkiraan produksi yang hilang per tahun akibat kekeringan, dari iklim kemarau 1991-2026 dan sensitivitas masing-masing kabupaten (model efek acak). Sebanyak 50 kabupaten teratas menanggung ${R.top50}% risiko kekeringan nasional, padahal luas panennya hanya ${R.luas50}%: irigasi dan pompanisasi yang ditargetkan ke sini sekitar ${fmt(R.top50 / R.luas50, 1)} kali lebih efisien daripada pembagian merata.`;
   const rows = Object.entries(D.kab).filter(([k, e]) => e.prio).sort((a, b) => a[1].prio - b[1].prio).slice(0, 50);
-  document.getElementById("tabel-prio").innerHTML = `<thead><tr><th class="n">#</th><th>Kabupaten/kota</th><th class="n">Hilang rata-rata per tahun (ton)</th><th class="n">% dari produksi</th><th class="n">Hilang 2023 (ton)</th></tr></thead><tbody>` +
-    rows.map(([k, e]) => { const f = nama(k); return `<tr class="klik" data-k="${k}"><td class="n">${e.prio}</td><td>${f.n}<div class="ket">${f.v}</div></td><td class="n">${fmt(e.rgr)}</td><td class="n">${fmt(e.rgp, 1)}</td><td class="n">${fmt(e.rg23)}</td></tr>`; }).join("") + "</tbody>";
+  document.getElementById("tabel-prio").innerHTML = `<thead><tr><th class="n">#</th><th>Kabupaten/kota</th><th class="n">Hilang per tahun (ton)</th><th class="n">% dari produksi</th><th class="n">Peluang kemarau kering</th><th class="n">Premi indeks (Rp/ha)</th></tr></thead><tbody>` +
+    rows.map(([k, e]) => { const f = nama(k); return `<tr class="klik" data-k="${k}"><td class="n">${e.prio}</td><td>${f.n}<div class="ket">${f.v}</div></td><td class="n">${fmt(e.rgr)}</td><td class="n">${fmt(e.rgp, 1)}</td><td class="n">${e.pk == null ? "-" : fmt(e.pk) + "%"}</td><td class="n">${fmt(e.prm)}</td></tr>`; }).join("") + "</tbody>";
+}
+
+function infoPremi() {
+  const R = D.meta.risiko;
+  document.getElementById("info-premi").innerHTML = `<b>Premi dari 36 tahun data.</b> Dengan pemicu bertingkat (hujan kemarau &le; 60% normal membayar 25% dan &le; 40% normal membayar 50% dari nilai pertanggungan Rp 6 juta/ha), premi median Rp ${fmt(R.premi_med)}/ha/tahun termasuk muatan 30%, dan ${R.premi_bawah_autp}% kabupaten lebih murah dari premi AUTP Rp 180.000/ha/musim. Lihat lapisan peta "Premi asuransi". Di daerah dengan premi sangat tinggi (kemarau ekstrem, misalnya NTT), irigasi atau perubahan pola tanam lebih tepat daripada asuransi.`;
 }
 
 function simulasi() {
@@ -300,7 +344,7 @@ async function mulai() {
   [D, G, SIM] = await Promise.all(["data/kabupaten.json", "data/kabupaten.geojson", "data/simulasi.json"].map(u => fetch(u).then(r => r.json())));
   document.getElementById("tgl").textContent = D.meta.dibuat;
   document.getElementById("n-normal").textContent = D.meta.n_tahun_normal;
-  ringkas(); tabelEW(); tabelPrio();
+  ringkas(); tabelEW(); risiko(); tabelPrio(); infoPremi();
   peta = L.map("peta", {zoomSnap: 0.25, attributionControl: true, minZoom: 4, maxBounds: [[-15, 90], [10, 145]]}).fitBounds([[-11, 95], [6, 141]]);
   peta.attributionControl.setPrefix(false).addAttribution("Batas: GADM 4.1");
   geo = L.geoJSON(G, {style: gaya, onEachFeature: (f, l) => {
